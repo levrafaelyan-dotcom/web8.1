@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Задание 8 - Улучшенная форма</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .page-wrapper {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 32px 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 16px;
+            color: #1e293b;
+        }
+
+        .open-feedback {
+            margin-top: 20px;
+            padding: 14px 32px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .open-feedback:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.7);
+        }
+
+        /* Модальное окно */
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-dialog {
+            background: #fff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            animation: modalAppear 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes modalAppear {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .modal-close {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 28px;
+            line-height: 1;
+            padding: 4px 10px;
+            color: #6b7280;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: #111827;
+        }
+
+        /* Поля формы */
+        .field {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #374151;
+            font-size: 14px;
+        }
+
+        label.required::after {
+            content: " *";
+            color: #dc2626;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #f9fafb;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        input.error-field,
+        textarea.error-field {
+            border-color: #dc2626;
+            background: #fef2f2;
+        }
+
+        input.valid-field,
+        textarea.valid-field {
+            border-color: #16a34a;
+            background: #f0fdf4;
+        }
+
+        .error-message {
+            color: #dc2626;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Чекбокс согласия */
+        .field-inline {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .field-inline input[type="checkbox"] {
+            margin-top: 3px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .field-inline label {
+            font-weight: normal;
+            color: #475569;
+            line-height: 1.5;
+            cursor: pointer;
+        }
+
+        /* Кнопка отправки */
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #94a3b8;
+        }
+
+        .submit-btn.sending {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        /* Статус отправки */
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .status.ok {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 640px) {
+            .page-wrapper {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .modal-dialog {
+                max-height: 100vh;
+                border-radius: 0;
+                padding: 20px;
+            }
+            
+            .modal {
+                padding: 10px;
+            }
+            
+            input, textarea {
+                font-size: 16px; /* Убирает увеличение в iOS */
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page-wrapper">
+    <h1>Задание 8 - Улучшенная форма</h1>
+    <p>Нажмите на кнопку ниже, чтобы открыть форму обратной связи. Данные сохраняются автоматически.</p>
+    <button class="open-feedback" id="openFeedback">📝 Обратная связь</button>
+</div>
+
+<!-- Модальное окно -->
+<div class="modal" id="feedbackModal" aria-hidden="true">
+    <div class="modal-dialog">
+        <header class="modal-header">
+            <div class="modal-title">Форма обратной связи</div>
+            <button class="modal-close" id="closeFeedback" aria-label="Закрыть">×</button>
+        </header>
+
+        <form id="feedbackForm" class="modal-body" autocomplete="on">
+            <!-- ФИО -->
+            <div class="field">
+                <label for="fio" class="required">ФИО</label>
+                <input type="text" id="fio" name="fio" placeholder="Иванов Иван Иванович" required>
+                <div class="error-message" id="fioError">Введите ФИО полностью (минимум 2 слова)</div>
+            </div>
+
+            <!-- Email -->
+            <div class="field">
+                <label for="email" class="required">Email</label>
+                <input type="email" id="email" name="email" placeholder="example@mail.ru" required>
+                <div class="error-message" id="emailError">Введите корректный email адрес</div>
+            </div>
+
+            <!-- Телефон -->
+            <div class="field">
+                <label for="phone" class="required">Телефон</label>
+                <input type="tel" id="phone" name="phone" placeholder="+7 (999) 999-99-99" required>
+                <div class="error-message" id="phoneError">Введите номер в формате +7 (XXX) XXX-XX-XX</div>
+            </div>
+
+            <!-- Организация -->
+            <div class="field">
+                <label for="org">Организация (необязательно)</label>
+                <input type="text" id="org" name="org" placeholder="Название вашей компании">
+            </div>
+
+            <!-- Сообщение -->
+            <div class="field">
+                <label for="message" class="required">Сообщение</label>
+                <textarea id="message" name="message" placeholder="Опишите ваш вопрос или предложение..." required></textarea>
+                <div class="error-message" id="messageError">Сообщение должно содержать минимум 10 символов</div>
+            </div>
+
+            <!-- Согласие -->
+            <div class="field-inline">
+                <input type="checkbox" id="agree" name="agree" required>
+                <label for="agree">
+                    Я согласен(а) с политикой обработки персональных данных. Нажимая кнопку, вы подтверждаете своё согласие.
+                </label>
+            </div>
+
+            <!-- Кнопка отправки -->
+            <button type="submit" class="submit-btn" id="submitBtn">Отправить сообщение</button>
+
+            <!-- Статус -->
+            <div class="status" id="status"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Элементы DOM
+        const modal = document.getElementById('feedbackModal');
+        const openBtn = document.getElementById('openFeedback');
+        const closeBtn = document.getElementById('closeFeedback');
+        const form = document.getElementById('feedbackForm');
+        const statusEl = document.getElementById('status');
+        const submitBtn = document.getElementById('submitBtn');
+        const STORAGE_KEY = 'feedbackFormData';
+        let isSubmitting = false;
+
+        // Состояние модального окна
+        let isModalOpen = false;
+
+        // Регулярные выражения для проверки
+        const patterns = {
+            phone: /^\+7\s?\(?\d{3}\)?\s?\d{3}[\s-]?\d{2}[\s-]?\d{2}$/,
+            email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+            fio: /^[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+)?$/,
+            message: /^.{10,}$/
+        };
+
+        // Открытие модального окна
+        function openModal() {
+            if (isModalOpen) return;
+            isModalOpen = true;
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('modal-open');
+            document.getElementById('fio').focus();
+
+            // Обновляем URL
+            const url = new URL(window.location.href);
+            url.searchParams.set('feedback', '1');
+            history.pushState({ feedbackModal: true }, '', url.toString());
+        }
+
+        // Закрытие модального окна
+        function closeModal() {
+            if (!isModalOpen) return;
+            isModalOpen = false;
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('modal-open');
+
+            if (history.state?.feedbackModal) {
+                history.back();
+            }
+        }
+
+        // События открытия/закрытия
+        openBtn.addEventListener('click', openModal);
+        closeBtn.addEventListener('click', closeModal);
+        
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isModalOpen) closeModal();
+        });
+        
+        window.addEventListener('popstate', (e) => {
+            if (isModalOpen && !(e.state && e.state.feedbackModal)) {
+                isModalOpen = false;
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('modal-open');
+            }
+        });
+
+        // Валидация полей
+        function validateField(field, value) {
+            const errorEl = document.getElementById(`${field.id}Error`);
+            
+            if (!value.trim()) {
+                showError(field, errorEl, 'Это поле обязательно для заполнения');
+                return false;
+            }
+
+            let isValid = true;
+            let message = '';
+
+            switch(field.type) {
+                case 'tel':
+                    isValid = patterns.phone.test(value);
+                    message = 'Введите номер в формате +7 (XXX) XXX-XX-XX';
+                    break;
+                case 'email':
+                    isValid = patterns.email.test(value);
+                    message = 'Введите корректный email адрес';
+                    break;
+                case 'text':
+                    if (field.id === 'fio') {
+                        isValid = patterns.fio.test(value);
+                        message = 'Введите ФИО полностью (минимум 2 слова)';
+                    }
+                    break;
+                case 'textarea':
+                    isValid = patterns.message.test(value);
+                    message = 'Сообщение должно содержать минимум 10 символов';
+                    break;
+            }
+
+            if (!isValid) {
+                showError(field, errorEl, message);
+                return false;
+            }
+
+            showValid(field, errorEl);
+            return true;
+        }
+
+        function showError(field, errorEl, message) {
+            field.classList.add('error-field');
+            field.classList.remove('valid-field');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+        }
+
+        function showValid(field, errorEl) {
+            field.classList.remove('error-field');
+            field.classList.add('valid-field');
+            errorEl.classList.remove('show');
+        }
+
+        // События валидации
+        ['fio', 'email', 'phone', 'message'].forEach(fieldId => {
+            const field = document.getElementById(fieldId);
+            field.addEventListener('blur', () => validateField(field, field.value));
+            field.addEventListener('input', () => {
+                field.classList.remove('error-field', 'valid-field');
+                document.getElementById(`${fieldId}Error`).classList.remove('show');
+            });
+        });
+
+        // Маска для телефона
+        const phoneInput = document.getElementById('phone');
+        phoneInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            
+            if (value.startsWith('7') || value.startsWith('8')) {
+                value = '+7' + value.substring(1);
+            } else if (value.startsWith('9')) {
+                value = '+7' + value;
+            } else if (!value.startsWith('+')) {
+                value = '+7' + value;
+            }
+            
+            // Форматирование
+            if (value.length > 2) {
+                value = value.substring(0, 2) + ' (' + value.substring(2);
+            }
+            if (value.length > 7) {
+                value = value.substring(0, 7) + ') ' + value.substring(7);
+            }
+            if (value.length > 12) {
+                value = value.substring(0, 12) + '-' + value.substring(12);
+            }
+            if (value.length > 15) {
+                value = value.substring(0, 15) + '-' + value.substring(15);
+            }
+            
+            e.target.value = value.substring(0, 18);
+        });
+
+        // LocalStorage
+        function saveToStorage() {
+            const data = {
+                fio: form.fio.value,
+                email: form.email.value,
+                phone: form.phone.value,
+                org: form.org.value,
+                message: form.message.value,
+                agree: form.agree.checked
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function restoreFromStorage() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            
+            try {
+                const data = JSON.parse(raw);
+                form.fio.value = data.fio || '';
+                form.email.value = data.email || '';
+                form.phone.value = data.phone || '';
+                form.org.value = data.org || '';
+                form.message.value = data.message || '';
+                form.agree.checked = data.agree || false;
+            } catch (e) {
+                console.error('Ошибка чтения из localStorage:', e);
+            }
+        }
+
+        // Автосохранение
+        form.addEventListener('input', saveToStorage);
+        form.addEventListener('change', saveToStorage);
+        restoreFromStorage();
+
+        // Отправка формы
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (isSubmitting) return;
+            
+            // Валидация всех полей
+            const fields = ['fio', 'email', 'phone', 'message'];
+            let isValid = true;
+            
+            fields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!validateField(field, field.value)) {
+                    isValid = false;
+                }
+            });
+            
+            if (!form.agree.checked) {
+                statusEl.textContent = 'Необходимо согласиться с политикой обработки данных';
+                statusEl.className = 'status error';
+                return;
+            }
+            
+            if (!isValid) {
+                statusEl.textContent = 'Пожалуйста, исправьте ошибки в форме';
+                statusEl.className = 'status error';
+                return;
+            }
+
+            // Начинаем отправку
+            isSubmitting = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Отправка...';
+            submitBtn.classList.add('sending');
+            statusEl.textContent = '';
+            statusEl.className = 'status';
+
+            const payload = {
+                fio: form.fio.value.trim(),
+                email: form.email.value.trim(),
+                phone: form.phone.value.trim(),
+                org: form.org.value.trim(),
+                message: form.message.value.trim(),
+                _csrf: generateCSRFToken(), // Защита от CSRF
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                // ВАЖНО: Замените на ваш реальный endpoint
+                const endpoint = 'https://formcarry.com/s/your-form-id';
+                
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.status === 'success') {
+                    // Успешная отправка
+                    statusEl.textContent = '✅ Сообщение успешно отправлено! Мы ответим вам в ближайшее время.';
+                    statusEl.className = 'status ok';
+                    
+                    // Анимация успеха
+                    const fields = form.querySelectorAll('input, textarea');
+                    fields.forEach(field => {
+                        if (field.type !== 'checkbox') {
+                            field.style.transition = 'all 0.5s ease';
+                            field.style.backgroundColor = '#d1fae5';
+                            setTimeout(() => {
+                                field.style.backgroundColor = '';
+                                field.value = '';
+                            }, 1000);
+                        }
+                    });
+                    form.agree.checked = false;
+                    
+                    localStorage.removeItem(STORAGE_KEY);
+                    
+                    // Автоматическое закрытие через 3 секунды
+                    setTimeout(() => {
+                        if (isModalOpen) {
+                            closeModal();
+                        }
+                    }, 3000);
+                } else {
+                    throw new Error(result.message || 'Ошибка сервера');
+                }
+            } catch (err) {
+                console.error('Ошибка отправки:', err);
+                statusEl.textContent = '❌ Ошибка отправки: ' + err.message;
+                statusEl.className = 'status error';
+            } finally {
+                isSubmitting = false;
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Отправить сообщение';
+                submitBtn.classList.remove('sending');
+            }
+        });
+
+        // Генерация CSRF-токена
+        function generateCSRFToken() {
+            if (!localStorage.getItem('csrf_token')) {
+                const token = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join('');
+                localStorage.setItem('csrf_token', token);
+            }
+            return localStorage.getItem('csrf_token');
+        }
+
+        // Фокус на первом поле при открытии
+        openBtn.addEventListener('click', () => {
+            setTimeout(() => {
+                const firstField = document.getElementById('fio');
+                if (firstField) firstField.focus();
+            }, 100);
+        });
+    })();
+</script>
+</body>
+</html>
